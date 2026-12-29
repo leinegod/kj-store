@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shopping bag handle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42,40 C42,30 66,30 66,40"
+        android:strokeWidth="4.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Bag body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,40 L74,40 C77.5,40 80,42.5 80,46 L78,72 C77.7,76.5 74,80 69.5,80 L38.5,80 C34,80 30.3,76.5 30,72 L28,46 C28,42.5 30.5,40 34,40 Z" />
+    <!-- Download arrow inside bag -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,50 L54,67 M46,60 L54,68 L62,60"
+        android:strokeWidth="4.8"
+        android:strokeColor="#1D4ED8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Accent spark dot -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M71,48 m-3.5,0 a3.5,3.5 0,1 1,7 0 a3.5,3.5 0,1 1,-7 0" />
+</vector>

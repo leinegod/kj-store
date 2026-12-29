@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "defaultRepo": "leinegod/kj-store",
+  "defaultCatalogPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\leinegod.github.io\\store\\apps.json",
+  "apps": {
+    "kj-store": {
+      "isStoreSelf": true,
+      "name": "KJ 商店",
+      "packageName": "com.leinegod.kjstore",
+      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\kj-store\\app\\build\\outputs\\apk\\release\\app-release.apk"
+    },
+    "qingyi-screen-translate": {
+      "name": "青译 · 屏幕翻译",
+      "tagline": "离线 OCR + 本地神经翻译的悬浮屏幕翻译工具",
+      "description": "基于 Google ML Kit 离线 OCR 与本地翻译模型，无需联网与 GMS 即可实现屏幕实时取词与整屏翻译。",
+      "packageName": "com.qingyi.screentranslate",
+      "iconUrl": "",
+      "accentColor": "#2563EB",
+      "tags": ["工具", "离线 AI"],
+      "sourceUrl": "https://github.com/leinegod",
+      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\qingyi-screen-translate\\app\\build\\outputs\\apk\\release\\app-release.apk"
+    },
+    "milk-frog-arena": {
+      "name": "奶蛙竞技场",
+      "tagline": "快节奏移动端动作对战小游戏",
+      "description": "原创动作竞技场手游，持续迭代打击感、角色平衡与关卡体验。",
+      "packageName": "com.milkfrog.arena",
+      "iconUrl": "",
+      "accentColor": "#16A34A",
+      "tags": ["游戏"],
+      "sourceUrl": "https://github.com/leinegod",
+      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\milk-frog-arena\\release\\milk-frog-arena-v1.1.5.apk"
+    },
+    "milk-frog-naruto": {
+      "name": "奶蛙火影",
+      "tagline": "火影题材动作战斗实验作品",
+      "description": "移动端像素/动作战斗小游戏原型。",
+      "packageName": "com.milkfrog.naruto",
+      "iconUrl": "",
+      "accentColor": "#EA580C",
+      "tags": ["游戏"],
+      "sourceUrl": "https://github.com/leinegod",
+      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\milk-frog-naruto\\android\\build\\milk-frog-naruto-release.apk"
+    }
+  }
+}
