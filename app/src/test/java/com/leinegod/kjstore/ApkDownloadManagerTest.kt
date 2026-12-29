@@ -81,10 +81,22 @@ class ApkDownloadManagerTest {
     fun handlesHttpErrorCleanly() = runTest {
         server.enqueue(MockResponse().setResponseCode(404))
         val url = server.url("/missing.apk").toString()
-        val result = manager.downloadAndVerify("miss", "miss-v1.apk", url, "")
+        val result = manager.downloadAndVerify("miss", "miss-v1.apk", url, "a".repeat(64))
 
         assertTrue(result.isFailure)
         assertTrue(manager.states.value["miss"] is DownloadState.Failed)
+    }
+
+    @Test
+    fun rejectsMissingOrInvalidSha256BeforeDownload() = runTest {
+        val url = server.url("/nocheck.apk").toString()
+        val emptyResult = manager.downloadAndVerify("empty", "empty-v1.apk", url, "")
+        assertTrue(emptyResult.isFailure)
+        assertTrue(manager.states.value["empty"] is DownloadState.Failed)
+
+        val shortResult = manager.downloadAndVerify("short", "short-v1.apk", url, "abc123")
+        assertTrue(shortResult.isFailure)
+        assertTrue(manager.states.value["short"] is DownloadState.Failed)
     }
 
     @Test

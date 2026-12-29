@@ -75,8 +75,12 @@ class ApkInstaller(private val context: Context) {
     }
 
     fun openBrowserUrl(url: String): Boolean {
+        val clean = url.trim()
+        if (!clean.startsWith("https://", ignoreCase = true)) {
+            return false
+        }
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(clean))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
             true

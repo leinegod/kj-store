@@ -261,14 +261,18 @@ async function main() {
   const isStoreSelf = Boolean(appMeta.isStoreSelf || opts.appId === "kj-store");
 
   const repo = opts.repo || process.env.GITHUB_REPO || config.defaultRepo || "leinegod/kj-store";
-  const catalogPath =
-    opts.catalog ||
-    (process.env.PORTFOLIO_REPO_DIR
+  const catalogPath = opts.catalog
+    ? path.resolve(opts.catalog)
+    : process.env.PORTFOLIO_REPO_DIR
       ? path.join(process.env.PORTFOLIO_REPO_DIR, "store", "apps.json")
-      : config.defaultCatalogPath);
+      : path.resolve(projectRoot, config.defaultCatalogPath);
 
-  const apkPath = path.resolve(opts.apk || appMeta.defaultApkPath || "");
-  if (!opts.apk && !appMeta.defaultApkPath) {
+  const apkPath = opts.apk
+    ? path.resolve(opts.apk)
+    : appMeta.defaultApkPath
+      ? path.resolve(projectRoot, appMeta.defaultApkPath)
+      : "";
+  if (!apkPath) {
     throw new Error(`请通过 --apk 指定 APK 路径（apps-config.json 中未配置 ${opts.appId} 的默认路径）`);
   }
   if (!fs.existsSync(apkPath)) {

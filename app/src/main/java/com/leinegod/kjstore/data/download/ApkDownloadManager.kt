@@ -54,6 +54,13 @@ class ApkDownloadManager(
             return@withContext Result.failure(IllegalArgumentException(msg))
         }
 
+        val normalizedExpected = expectedSha256.trim().lowercase()
+        if (!SHA256_REGEX.matches(normalizedExpected)) {
+            val msg = "清单缺少有效 SHA-256 校验值，已拒绝安装"
+            updateState(key, DownloadState.Failed(msg))
+            return@withContext Result.failure(SecurityException(msg))
+        }
+
         cancelledKeys.remove(key)
         var lastFailure: Throwable = IOException("下载失败，请检查网络连接后重试")
 
@@ -63,7 +70,7 @@ class ApkDownloadManager(
                 key = key,
                 fileName = fileName,
                 url = attemptUrl,
-                expectedSha256 = expectedSha256
+                expectedSha256 = normalizedExpected
             )
             if (result.isSuccess) {
                 return@withContext result
@@ -159,13 +166,16 @@ class ApkDownloadManager(
 
             updateState(key, DownloadState.Verifying)
             val normalizedExpected = expectedSha256.trim().lowercase()
-            if (normalizedExpected.isNotEmpty()) {
-                val actualSha256 = computeSha256Hex(partFile)
-                if (actualSha256 != normalizedExpected) {
-                    partFile.delete()
-                    val msg = "文件校验失败（SHA-256 不匹配），已自动清理"
-                    return Result.failure(SecurityException(msg))
-                }
+            if (!SHA256_REGEX.matches(normalizedExpected)) {
+                partFile.delete()
+                val msg = "清单缺少有效 SHA-256 校验值，已拒绝安装"
+                return Result.failure(SecurityException(msg))
+            }
+            val actualSha256 = computeSha256Hex(partFile)
+            if (actualSha256 != normalizedExpected) {
+                partFile.delete()
+                val msg = "文件校验失败（SHA-256 不匹配），已自动清理"
+                return Result.failure(SecurityException(msg))
             }
 
             if (targetFile.exists()) {
@@ -241,6 +251,7 @@ class ApkDownloadManager(
 
     companion object {
         const val STORE_SELF_DOWNLOAD_KEY = "__kj_store_self__"
+        private val SHA256_REGEX = Regex("^[0-9a-f]{64}$")
 
         fun computeSha256Hex(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

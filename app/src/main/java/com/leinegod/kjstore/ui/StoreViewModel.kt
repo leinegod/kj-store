@@ -88,6 +88,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     private var packageReceiver: BroadcastReceiver? = null
     private var pendingInstallFile: File? = null
+    private var pendingInstallPackageName: String? = null
+    private var pendingInstallKey: String? = null
 
     private val _uiState = MutableStateFlow(
         StoreUiState(
@@ -256,10 +258,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun onAppResumed() {
         refreshInstalledStates()
         val pending = pendingInstallFile
-        if (pending != null && apkInstaller.canInstallPackages()) {
+        val expectedPkg = pendingInstallPackageName
+        val key = pendingInstallKey
+        if (pending != null && expectedPkg != null && apkInstaller.canInstallPackages()) {
             pendingInstallFile = null
+            pendingInstallPackageName = null
+            pendingInstallKey = null
             _uiState.update { it.copy(showInstallPermissionDialog = false) }
-            triggerSystemInstall(pending)
+            triggerSystemInstall(pending, expectedPkg, key)
         }
     }
 
@@ -272,7 +278,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (currentDownload is DownloadState.ReadyToInstall) {
             val existing = File(currentDownload.filePath)
             if (existing.exists()) {
-                triggerSystemInstall(existing)
+                triggerSystemInstall(existing, app.packageName, app.id)
                 return
             }
         }
@@ -293,7 +299,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 expectedSha256 = app.sha256
             )
             result.onSuccess { file ->
-                triggerSystemInstall(file)
+                triggerSystemInstall(file, app.packageName, app.id)
             }.onFailure { err ->
                 if (err !is kotlinx.coroutines.CancellationException) {
                     emitSnackbar(err.message ?: "下载失败，请稍后重试")
@@ -312,7 +318,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (currentDownload is DownloadState.ReadyToInstall) {
             val existing = File(currentDownload.filePath)
             if (existing.exists()) {
-                triggerSystemInstall(existing)
+                triggerSystemInstall(
+                    existing,
+                    BuildConfig.APPLICATION_ID,
+                    ApkDownloadManager.STORE_SELF_DOWNLOAD_KEY
+                )
                 return
             }
         }
@@ -333,7 +343,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 expectedSha256 = selfUpdate.sha256
             )
             result.onSuccess { file ->
-                triggerSystemInstall(file)
+                triggerSystemInstall(
+                    file,
+                    BuildConfig.APPLICATION_ID,
+                    ApkDownloadManager.STORE_SELF_DOWNLOAD_KEY
+                )
             }.onFailure { err ->
                 if (err !is kotlinx.coroutines.CancellationException) {
                     emitSnackbar(err.message ?: "商店更新下载失败")
@@ -352,11 +366,27 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         emitSnackbar("已暂缓提醒，随时可在「更新」或「设置」中更新商店")
     }
 
-    private fun triggerSystemInstall(apkFile: File) {
+    private fun triggerSystemInstall(
+        apkFile: File,
+        expectedPackageName: String,
+        downloadKey: String?
+    ) {
+        val pkgError = packageInspector.verifyApkPackageName(apkFile, expectedPackageName)
+        if (pkgError != null) {
+            apkFile.delete()
+            if (downloadKey != null) {
+                downloadManager.clearState(downloadKey)
+            }
+            emitSnackbar(pkgError)
+            return
+        }
+
         when (val result = apkInstaller.installApk(apkFile)) {
             InstallLaunchResult.Launched -> Unit
             InstallLaunchResult.NeedsPermission -> {
                 pendingInstallFile = apkFile
+                pendingInstallPackageName = expectedPackageName
+                pendingInstallKey = downloadKey
                 _uiState.update { it.copy(showInstallPermissionDialog = true) }
             }
             is InstallLaunchResult.Error -> {
@@ -369,6 +399,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissInstallPermissionDialog() {
         pendingInstallFile = null
+        pendingInstallPackageName = null
+        pendingInstallKey = null
         _uiState.update { it.copy(showInstallPermissionDialog = false) }
     }
 
@@ -395,13 +427,19 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateMirrorPrefix(prefix: String) {
-        settingsRepository.updateMirrorPrefix(prefix)
-        emitSnackbar("已保存镜像加速前缀")
+        if (settingsRepository.updateMirrorPrefix(prefix)) {
+            emitSnackbar("已保存加速节点前缀")
+        } else {
+            emitSnackbar("出于安全考虑，加速前缀必须以 https:// 开头")
+        }
     }
 
     fun updateCatalogUrl(url: String) {
-        settingsRepository.updateCatalogUrl(url)
-        refreshCatalog(showFeedbackOnSuccess = true)
+        if (settingsRepository.updateCatalogUrl(url)) {
+            refreshCatalog(showFeedbackOnSuccess = true)
+        } else {
+            emitSnackbar("出于安全考虑，清单地址必须以 https:// 开头")
+        }
     }
 
     fun resetSettingsDefaults() {

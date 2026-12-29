@@ -26,6 +26,9 @@ class CatalogRepository(
         if (url.isEmpty()) {
             return@withContext fallbackOrError("清单地址不能为空")
         }
+        if (!url.startsWith("https://", ignoreCase = true)) {
+            return@withContext fallbackOrError("出于安全考虑，清单地址仅支持 HTTPS")
+        }
 
         try {
             val request = Request.Builder()

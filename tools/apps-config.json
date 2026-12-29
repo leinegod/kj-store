@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "defaultRepo": "leinegod/kj-store",
-  "defaultCatalogPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\leinegod.github.io\\store\\apps.json",
+  "defaultCatalogPath": "..\\leinegod.github.io\\store\\apps.json",
   "apps": {
     "kj-store": {
       "isStoreSelf": true,
       "name": "KJ 商店",
       "packageName": "com.leinegod.kjstore",
-      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\kj-store\\app\\build\\outputs\\apk\\release\\app-release.apk"
+      "defaultApkPath": "app\\build\\outputs\\apk\\release\\app-release.apk"
     },
     "qingyi-screen-translate": {
       "name": "青译 · 屏幕翻译",
@@ -18,7 +18,7 @@
       "accentColor": "#2563EB",
       "tags": ["工具", "离线 AI"],
       "sourceUrl": "https://github.com/leinegod",
-      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\qingyi-screen-translate\\app\\build\\outputs\\apk\\release\\app-release.apk"
+      "defaultApkPath": "..\\qingyi-screen-translate\\app\\build\\outputs\\apk\\release\\app-release.apk"
     },
     "milk-frog-arena": {
       "name": "奶蛙竞技场",
@@ -29,7 +29,7 @@
       "accentColor": "#16A34A",
       "tags": ["游戏"],
       "sourceUrl": "https://github.com/leinegod",
-      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\milk-frog-arena\\release\\milk-frog-arena-v1.1.5.apk"
+      "defaultApkPath": "..\\milk-frog-arena\\release\\milk-frog-arena-v1.1.7.apk"
     },
     "milk-frog-naruto": {
       "name": "奶蛙火影",
@@ -40,7 +40,7 @@
       "accentColor": "#EA580C",
       "tags": ["游戏"],
       "sourceUrl": "https://github.com/leinegod",
-      "defaultApkPath": "C:\\Users\\lenovo\\.gemini\\antigravity\\scratch\\milk-frog-naruto\\android\\build\\milk-frog-naruto-release.apk"
+      "defaultApkPath": "..\\milk-frog-naruto\\android\\build\\milk-frog-naruto-release.apk"
     }
   }
 }

@@ -9,7 +9,9 @@ object MirrorUrlResolver {
 
     fun normalizePrefix(prefix: String): String {
         val trimmed = prefix.trim()
-        if (trimmed.isEmpty()) return ""
+        if (trimmed.isEmpty() || !trimmed.startsWith("https://", ignoreCase = true)) {
+            return ""
+        }
         return if (trimmed.endsWith("/") || trimmed.endsWith("=") || trimmed.endsWith("?")) {
             trimmed
         } else {

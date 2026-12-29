@@ -39,6 +39,15 @@ class MirrorUrlResolverTest {
     }
 
     @Test
+    fun rejectsNonHttpsMirrorPrefix() {
+        assertEquals("", MirrorUrlResolver.normalizePrefix("http://insecure.example.com/"))
+        assertEquals(
+            releaseUrl,
+            MirrorUrlResolver.resolve(releaseUrl, true, "http://insecure.example.com/")
+        )
+    }
+
+    @Test
     fun plannerOrdersCandidatesAndDeduplicates() {
         val enabled = DownloadUrlPlanner.buildCandidates(releaseUrl, true, "https://ghfast.top/")
         assertEquals(

@@ -25,22 +25,34 @@ class SettingsRepository(context: Context) {
     val settings: StateFlow<StoreSettings> = _settings.asStateFlow()
 
     private fun loadSettings(): StoreSettings {
+        val savedCatalog = prefs.getString(KEY_CATALOG_URL, StoreSettings.DEFAULT_CATALOG_URL)
+            ?.trim()
+            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: StoreSettings.DEFAULT_CATALOG_URL
+        val savedPrefix = prefs.getString(KEY_MIRROR_PREFIX, StoreSettings.DEFAULT_MIRROR_PREFIX)
+            ?.let { MirrorUrlResolver.normalizePrefix(it) }
+            ?.takeIf { it.isNotBlank() }
+            ?: StoreSettings.DEFAULT_MIRROR_PREFIX
         return StoreSettings(
-            catalogUrl = prefs.getString(KEY_CATALOG_URL, StoreSettings.DEFAULT_CATALOG_URL)
-                ?.takeIf { it.isNotBlank() }
-                ?: StoreSettings.DEFAULT_CATALOG_URL,
+            catalogUrl = savedCatalog,
             mirrorEnabled = prefs.getBoolean(KEY_MIRROR_ENABLED, true),
-            mirrorPrefix = prefs.getString(KEY_MIRROR_PREFIX, StoreSettings.DEFAULT_MIRROR_PREFIX)
-                ?.takeIf { it.isNotBlank() }
-                ?: StoreSettings.DEFAULT_MIRROR_PREFIX,
+            mirrorPrefix = savedPrefix,
             dismissedStoreVersionCode = prefs.getLong(KEY_DISMISSED_STORE_VERSION, 0L)
         )
     }
 
-    fun updateCatalogUrl(url: String) {
-        val clean = url.trim().ifBlank { StoreSettings.DEFAULT_CATALOG_URL }
+    fun updateCatalogUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        val clean = if (trimmed.isEmpty()) {
+            StoreSettings.DEFAULT_CATALOG_URL
+        } else if (trimmed.startsWith("https://", ignoreCase = true)) {
+            trimmed
+        } else {
+            return false
+        }
         prefs.edit().putString(KEY_CATALOG_URL, clean).apply()
         _settings.value = _settings.value.copy(catalogUrl = clean)
+        return true
     }
 
     fun updateMirrorEnabled(enabled: Boolean) {
@@ -48,11 +60,16 @@ class SettingsRepository(context: Context) {
         _settings.value = _settings.value.copy(mirrorEnabled = enabled)
     }
 
-    fun updateMirrorPrefix(prefix: String) {
-        val clean = MirrorUrlResolver.normalizePrefix(prefix)
-            .ifBlank { StoreSettings.DEFAULT_MIRROR_PREFIX }
+    fun updateMirrorPrefix(prefix: String): Boolean {
+        val trimmed = prefix.trim()
+        val clean = if (trimmed.isEmpty()) {
+            StoreSettings.DEFAULT_MIRROR_PREFIX
+        } else {
+            MirrorUrlResolver.normalizePrefix(trimmed).ifBlank { return false }
+        }
         prefs.edit().putString(KEY_MIRROR_PREFIX, clean).apply()
         _settings.value = _settings.value.copy(mirrorPrefix = clean)
+        return true
     }
 
     fun dismissStoreUpdate(versionCode: Long) {
