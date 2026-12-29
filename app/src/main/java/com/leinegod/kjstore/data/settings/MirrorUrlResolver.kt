@@ -36,3 +36,28 @@ object MirrorUrlResolver {
         }
     }
 }
+
+object DownloadUrlPlanner {
+    const val FALLBACK_MIRROR_PREFIX = "https://gh-proxy.com/"
+
+    fun buildCandidates(
+        rawUrl: String,
+        mirrorEnabled: Boolean,
+        primaryMirrorPrefix: String
+    ): List<String> {
+        val url = rawUrl.trim()
+        if (url.isEmpty()) return emptyList()
+
+        val primary = MirrorUrlResolver.resolve(url, true, primaryMirrorPrefix)
+        if (primary == url) {
+            return listOf(url)
+        }
+        val secondary = MirrorUrlResolver.resolve(url, true, FALLBACK_MIRROR_PREFIX)
+
+        return if (mirrorEnabled) {
+            listOf(primary, secondary, url).distinct()
+        } else {
+            listOf(url, primary, secondary).distinct()
+        }
+    }
+}

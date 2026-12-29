@@ -17,7 +17,7 @@ import com.leinegod.kjstore.data.model.StoreSelfUpdate
 import com.leinegod.kjstore.data.model.VersionEvaluator
 import com.leinegod.kjstore.data.repository.CatalogFetchResult
 import com.leinegod.kjstore.data.repository.CatalogRepository
-import com.leinegod.kjstore.data.settings.MirrorUrlResolver
+import com.leinegod.kjstore.data.settings.DownloadUrlPlanner
 import com.leinegod.kjstore.data.settings.SettingsRepository
 import com.leinegod.kjstore.data.settings.StoreSettings
 import com.leinegod.kjstore.data.system.PackageInspector
@@ -50,6 +50,7 @@ data class StoreUiState(
     val settings: StoreSettings = StoreSettings(),
     val cacheSizeBytes: Long = 0L,
     val selectedTab: StoreTab = StoreTab.DISCOVER,
+    val selectedTag: String? = null,
     val selectedAppId: String? = null,
     val showInstallPermissionDialog: Boolean = false,
     val snackbarMessage: String? = null
@@ -144,6 +145,20 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTab(tab: StoreTab) {
         _uiState.update { it.copy(selectedTab = tab, selectedAppId = null) }
+    }
+
+    fun selectTag(tag: String?) {
+        _uiState.update { state ->
+            val next = if (tag == null || state.selectedTag == tag) null else tag
+            state.copy(selectedTag = next)
+        }
+    }
+
+    fun shareStore() {
+        val text = "推荐你试试「KJ 商店」，可以直接下载和更新全部原创 Android 作品：\n${StoreSettings.STORE_SHARE_URL}"
+        if (!apkInstaller.shareText("分享 KJ 商店", text)) {
+            emitSnackbar("无法唤起系统分享菜单")
+        }
     }
 
     fun openAppDetail(appId: String) {
@@ -250,7 +265,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startAppDownload(app: AppEntry) {
         if (app.downloadUrl.isBlank()) {
-            emitSnackbar("该作品尚未上传 APK，请先用电脑端发布工具上架")
+            emitSnackbar("该作品即将上架，敬请期待")
             return
         }
         val currentDownload = _uiState.value.downloads[app.id]
@@ -263,18 +278,18 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val currentSettings = settingsRepository.settings.value
-        val resolvedUrl = MirrorUrlResolver.resolve(
+        val candidateUrls = DownloadUrlPlanner.buildCandidates(
             rawUrl = app.downloadUrl,
             mirrorEnabled = currentSettings.mirrorEnabled,
-            mirrorPrefix = currentSettings.mirrorPrefix
+            primaryMirrorPrefix = currentSettings.mirrorPrefix
         )
         val fileName = "${app.id}-v${app.versionCode}.apk"
 
         viewModelScope.launch {
-            val result = downloadManager.downloadAndVerify(
+            val result = downloadManager.downloadAndVerifyWithFallback(
                 key = app.id,
                 fileName = fileName,
-                url = resolvedUrl,
+                candidateUrls = candidateUrls,
                 expectedSha256 = app.sha256
             )
             result.onSuccess { file ->
@@ -290,7 +305,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun startStoreSelfUpdate() {
         val selfUpdate = _uiState.value.storeSelfUpdate ?: return
         if (selfUpdate.downloadUrl.isBlank()) {
-            emitSnackbar("商店新版本尚未上传安装包")
+            emitSnackbar("商店新版本即将上线，敬请期待")
             return
         }
         val currentDownload = _uiState.value.storeDownloadState
@@ -303,18 +318,18 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val currentSettings = settingsRepository.settings.value
-        val resolvedUrl = MirrorUrlResolver.resolve(
+        val candidateUrls = DownloadUrlPlanner.buildCandidates(
             rawUrl = selfUpdate.downloadUrl,
             mirrorEnabled = currentSettings.mirrorEnabled,
-            mirrorPrefix = currentSettings.mirrorPrefix
+            primaryMirrorPrefix = currentSettings.mirrorPrefix
         )
         val fileName = "kj-store-v${selfUpdate.versionCode}.apk"
 
         viewModelScope.launch {
-            val result = downloadManager.downloadAndVerify(
+            val result = downloadManager.downloadAndVerifyWithFallback(
                 key = ApkDownloadManager.STORE_SELF_DOWNLOAD_KEY,
                 fileName = fileName,
-                url = resolvedUrl,
+                candidateUrls = candidateUrls,
                 expectedSha256 = selfUpdate.sha256
             )
             result.onSuccess { file ->

@@ -157,9 +157,9 @@ fun AppDetailScreen(
                     )
                     InstallStatus.PENDING_RELEASE -> Triple(
                         if (installed != null) {
-                            "本机已安装 v${installed.versionName}，商店端尚未上传对应 APK 安装包"
+                            "本机已安装 v${installed.versionName}，商店版本即将上线"
                         } else {
-                            "商店端尚未上传 APK，使用电脑端 publish 工具发布后即可下载"
+                            "该作品即将上线，敬请期待"
                         },
                         MaterialTheme.colorScheme.surfaceVariant,
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -256,7 +256,7 @@ fun AppDetailScreen(
                                     enabled = false,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("待上架 APK")
+                                    Text("敬请期待")
                                 }
                             }
                         }
@@ -380,7 +380,7 @@ fun AppDetailScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("查看项目 / 仓库主页")
+                            Text("访问作品主页")
                         }
                     }
                 }

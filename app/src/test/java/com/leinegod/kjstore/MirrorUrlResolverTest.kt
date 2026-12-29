@@ -1,5 +1,6 @@
 package com.leinegod.kjstore
 
+import com.leinegod.kjstore.data.settings.DownloadUrlPlanner
 import com.leinegod.kjstore.data.settings.MirrorUrlResolver
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,5 +36,47 @@ class MirrorUrlResolverTest {
     fun leavesNonGitHubUrlsUntouched() {
         val customUrl = "https://cdn.example.com/apps/demo.apk"
         assertEquals(customUrl, MirrorUrlResolver.resolve(customUrl, true, "https://ghfast.top/"))
+    }
+
+    @Test
+    fun plannerOrdersCandidatesAndDeduplicates() {
+        val enabled = DownloadUrlPlanner.buildCandidates(releaseUrl, true, "https://ghfast.top/")
+        assertEquals(
+            listOf(
+                "https://ghfast.top/$releaseUrl",
+                "https://gh-proxy.com/$releaseUrl",
+                releaseUrl
+            ),
+            enabled
+        )
+
+        val disabled = DownloadUrlPlanner.buildCandidates(releaseUrl, false, "https://ghfast.top/")
+        assertEquals(
+            listOf(
+                releaseUrl,
+                "https://ghfast.top/$releaseUrl",
+                "https://gh-proxy.com/$releaseUrl"
+            ),
+            disabled
+        )
+
+        val sameAsFallback = DownloadUrlPlanner.buildCandidates(
+            releaseUrl,
+            true,
+            DownloadUrlPlanner.FALLBACK_MIRROR_PREFIX
+        )
+        assertEquals(
+            listOf(
+                "${DownloadUrlPlanner.FALLBACK_MIRROR_PREFIX}$releaseUrl",
+                releaseUrl
+            ),
+            sameAsFallback
+        )
+
+        val customUrl = "https://cdn.example.com/apps/demo.apk"
+        assertEquals(
+            listOf(customUrl),
+            DownloadUrlPlanner.buildCandidates(customUrl, true, "https://ghfast.top/")
+        )
     }
 }

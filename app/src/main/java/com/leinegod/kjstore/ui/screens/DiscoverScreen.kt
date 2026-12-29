@@ -14,16 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +57,8 @@ import com.leinegod.kjstore.ui.components.StoreSelfUpdateCard
 fun DiscoverScreen(
     uiState: StoreUiState,
     onRefresh: () -> Unit,
+    onShareStore: () -> Unit,
+    onSelectTag: (String?) -> Unit,
     onAppClick: (String) -> Unit,
     onDownloadOrUpdate: (AppEntry) -> Unit,
     onCancelDownload: (String) -> Unit,
@@ -62,6 +68,22 @@ fun DiscoverScreen(
     onDismissStoreBanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val allTags = remember(uiState.appsWithStatus) {
+        uiState.appsWithStatus
+            .flatMap { it.app.tags }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
+    val filteredApps = remember(uiState.appsWithStatus, uiState.selectedTag) {
+        val tag = uiState.selectedTag
+        if (tag.isNullOrBlank()) {
+            uiState.appsWithStatus
+        } else {
+            uiState.appsWithStatus.filter { it.app.tags.contains(tag) }
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
             title = {
@@ -72,13 +94,19 @@ fun DiscoverScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "个人作品发布与自主更新中心",
+                        text = "精选原创作品 · 安全下载与更新",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
             actions = {
+                IconButton(onClick = onShareStore) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = "分享商店"
+                    )
+                }
                 IconButton(onClick = onRefresh, enabled = !uiState.isLoading) {
                     if (uiState.isLoading) {
                         CircularProgressIndicator(
@@ -112,7 +140,7 @@ fun DiscoverScreen(
                         CircularProgressIndicator()
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "正在拉取作品清单…",
+                            text = "正在加载作品列表…",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -137,7 +165,7 @@ fun DiscoverScreen(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "暂时无法获取作品清单",
+                            text = "暂时无法连接商店",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -190,7 +218,7 @@ fun DiscoverScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "离线模式：正在展示上次缓存的清单",
+                                        text = "离线模式：正在展示上次缓存的列表",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -220,8 +248,31 @@ fun DiscoverScreen(
                         }
                     }
 
+                    if (allTags.size >= 2) {
+                        item(key = "tag_filter_row") {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                item {
+                                    FilterChip(
+                                        selected = uiState.selectedTag == null,
+                                        onClick = { onSelectTag(null) },
+                                        label = { Text("全部") }
+                                    )
+                                }
+                                items(allTags, key = { it }) { tag ->
+                                    FilterChip(
+                                        selected = uiState.selectedTag == tag,
+                                        onClick = { onSelectTag(tag) },
+                                        label = { Text(tag) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     items(
-                        items = uiState.appsWithStatus,
+                        items = filteredApps,
                         key = { it.app.id }
                     ) { item ->
                         AppListCard(
@@ -362,9 +413,9 @@ private fun buildMetaSummary(item: AppWithStatus): String {
         }
         InstallStatus.PENDING_RELEASE -> {
             if (installed != null) {
-                "本地 v${installed.versionName} · 待上架 APK"
+                "本地 v${installed.versionName} · 敬请期待"
             } else {
-                "v${app.versionName} · 待上架"
+                "v${app.versionName} · 敬请期待"
             }
         }
     }

@@ -7,13 +7,14 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class StoreSettings(
     val catalogUrl: String = DEFAULT_CATALOG_URL,
-    val mirrorEnabled: Boolean = false,
+    val mirrorEnabled: Boolean = true,
     val mirrorPrefix: String = DEFAULT_MIRROR_PREFIX,
     val dismissedStoreVersionCode: Long = 0L
 ) {
     companion object {
         const val DEFAULT_CATALOG_URL = "https://leinegod.github.io/store/apps.json"
         const val DEFAULT_MIRROR_PREFIX = "https://ghfast.top/"
+        const val STORE_SHARE_URL = "https://leinegod.github.io/store/"
     }
 }
 
@@ -28,7 +29,7 @@ class SettingsRepository(context: Context) {
             catalogUrl = prefs.getString(KEY_CATALOG_URL, StoreSettings.DEFAULT_CATALOG_URL)
                 ?.takeIf { it.isNotBlank() }
                 ?: StoreSettings.DEFAULT_CATALOG_URL,
-            mirrorEnabled = prefs.getBoolean(KEY_MIRROR_ENABLED, false),
+            mirrorEnabled = prefs.getBoolean(KEY_MIRROR_ENABLED, true),
             mirrorPrefix = prefs.getString(KEY_MIRROR_PREFIX, StoreSettings.DEFAULT_MIRROR_PREFIX)
                 ?.takeIf { it.isNotBlank() }
                 ?: StoreSettings.DEFAULT_MIRROR_PREFIX,
@@ -63,7 +64,7 @@ class SettingsRepository(context: Context) {
         val currentDismissed = _settings.value.dismissedStoreVersionCode
         prefs.edit()
             .putString(KEY_CATALOG_URL, StoreSettings.DEFAULT_CATALOG_URL)
-            .putBoolean(KEY_MIRROR_ENABLED, false)
+            .putBoolean(KEY_MIRROR_ENABLED, true)
             .putString(KEY_MIRROR_PREFIX, StoreSettings.DEFAULT_MIRROR_PREFIX)
             .apply()
         _settings.value = StoreSettings(dismissedStoreVersionCode = currentDismissed)

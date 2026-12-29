@@ -147,7 +147,7 @@ fun UpdatesScreen(
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 Text(
-                                    text = "新版本推送到商店后不会自动安装，会在此处提醒你自主选择。",
+                                    text = "新版本上线后会在这里提醒，由你自由选择是否更新。",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
                                 )
@@ -312,7 +312,7 @@ private fun InstalledSimpleCard(
                     text = buildString {
                         append("已安装 ${Formatters.formatVersionLabel(installed?.versionName.orEmpty(), installed?.versionCode ?: 0L)}")
                         if (item.status == InstallStatus.PENDING_RELEASE) {
-                            append(" · 商店待上架 APK")
+                            append(" · 即将上架")
                         }
                     },
                     style = MaterialTheme.typography.labelSmall,

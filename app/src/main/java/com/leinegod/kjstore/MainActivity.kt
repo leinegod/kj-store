@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leinegod.kjstore.data.model.DownloadState
+import com.leinegod.kjstore.data.settings.StoreSettings
 import com.leinegod.kjstore.ui.StoreTab
 import com.leinegod.kjstore.ui.StoreViewModel
 import com.leinegod.kjstore.ui.screens.AppDetailScreen
@@ -119,6 +120,8 @@ class MainActivity : ComponentActivity() {
                             StoreTab.DISCOVER -> DiscoverScreen(
                                 uiState = uiState,
                                 onRefresh = { viewModel.refreshCatalog(showFeedbackOnSuccess = true) },
+                                onShareStore = viewModel::shareStore,
+                                onSelectTag = viewModel::selectTag,
                                 onAppClick = viewModel::openAppDetail,
                                 onDownloadOrUpdate = viewModel::startAppDownload,
                                 onCancelDownload = viewModel::cancelDownload,
@@ -158,8 +161,9 @@ class MainActivity : ComponentActivity() {
                                     viewModel.refreshCatalog(showFeedbackOnSuccess = true)
                                 },
                                 onStartStoreUpdate = viewModel::startStoreSelfUpdate,
-                                onOpenRepo = {
-                                    viewModel.openExternalUrl("https://github.com/leinegod/kj-store")
+                                onShareStore = viewModel::shareStore,
+                                onOpenWebsite = {
+                                    viewModel.openExternalUrl(StoreSettings.STORE_SHARE_URL)
                                 },
                                 modifier = Modifier.padding(innerPadding)
                             )

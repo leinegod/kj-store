@@ -34,14 +34,61 @@ class ApkDownloadManager(
         fileName: String,
         url: String,
         expectedSha256: String
+    ): Result<File> = downloadAndVerifyWithFallback(
+        key = key,
+        fileName = fileName,
+        candidateUrls = if (url.isBlank()) emptyList() else listOf(url),
+        expectedSha256 = expectedSha256
+    )
+
+    suspend fun downloadAndVerifyWithFallback(
+        key: String,
+        fileName: String,
+        candidateUrls: List<String>,
+        expectedSha256: String
     ): Result<File> = withContext(ioDispatcher) {
-        if (url.isBlank()) {
-            val msg = "下载地址为空，作品尚未上架 APK"
+        val urls = candidateUrls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (urls.isEmpty()) {
+            val msg = "下载地址为空，敬请期待"
             updateState(key, DownloadState.Failed(msg))
             return@withContext Result.failure(IllegalArgumentException(msg))
         }
 
         cancelledKeys.remove(key)
+        var lastFailure: Throwable = IOException("下载失败，请检查网络连接后重试")
+
+        for (index in urls.indices) {
+            val attemptUrl = urls[index]
+            val result = downloadSingleAttempt(
+                key = key,
+                fileName = fileName,
+                url = attemptUrl,
+                expectedSha256 = expectedSha256
+            )
+            if (result.isSuccess) {
+                return@withContext result
+            }
+            val err = result.exceptionOrNull()
+            if (err is CancellationException) {
+                return@withContext result
+            }
+            if (err != null) {
+                lastFailure = err
+            }
+            // If this isn't the last candidate URL, continue silently to fallback route.
+        }
+
+        val finalMsg = lastFailure.message?.takeIf { it.isNotBlank() } ?: "下载失败，请检查网络连接后重试"
+        updateState(key, DownloadState.Failed(finalMsg))
+        Result.failure(lastFailure)
+    }
+
+    private fun downloadSingleAttempt(
+        key: String,
+        fileName: String,
+        url: String,
+        expectedSha256: String
+    ): Result<File> {
         apkDir.mkdirs()
 
         val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
@@ -55,26 +102,24 @@ class ApkDownloadManager(
 
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "KJStore-Android/1.0")
+            .header("User-Agent", "KJStore-Android/1.1")
             .build()
 
         val call = okHttpClient.newCall(request)
         activeCalls[key] = call
 
-        try {
+        return try {
             call.execute().use { response ->
                 if (!response.isSuccessful) {
                     val msg = "下载失败（HTTP ${response.code}）"
                     partFile.delete()
-                    updateState(key, DownloadState.Failed(msg))
-                    return@withContext Result.failure(IOException(msg))
+                    return Result.failure(IOException(msg))
                 }
 
                 val body = response.body ?: run {
                     val msg = "下载响应为空"
                     partFile.delete()
-                    updateState(key, DownloadState.Failed(msg))
-                    return@withContext Result.failure(IOException(msg))
+                    return Result.failure(IOException(msg))
                 }
 
                 val totalBytes = body.contentLength()
@@ -109,7 +154,7 @@ class ApkDownloadManager(
             if (cancelledKeys.contains(key)) {
                 partFile.delete()
                 updateState(key, DownloadState.Idle)
-                return@withContext Result.failure(CancellationException("Download cancelled"))
+                return Result.failure(CancellationException("Download cancelled"))
             }
 
             updateState(key, DownloadState.Verifying)
@@ -119,8 +164,7 @@ class ApkDownloadManager(
                 if (actualSha256 != normalizedExpected) {
                     partFile.delete()
                     val msg = "文件校验失败（SHA-256 不匹配），已自动清理"
-                    updateState(key, DownloadState.Failed(msg))
-                    return@withContext Result.failure(SecurityException(msg))
+                    return Result.failure(SecurityException(msg))
                 }
             }
 
@@ -144,13 +188,10 @@ class ApkDownloadManager(
                 updateState(key, DownloadState.Idle)
                 Result.failure(CancellationException("Download cancelled"))
             } else {
-                val msg = e.message?.takeIf { it.isNotBlank() } ?: "下载中断，请检查网络或镜像设置"
-                updateState(key, DownloadState.Failed(msg))
                 Result.failure(e)
             }
         } finally {
             activeCalls.remove(key)
-            cancelledKeys.remove(key)
         }
     }
 

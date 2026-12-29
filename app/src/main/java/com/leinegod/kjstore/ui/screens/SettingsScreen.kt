@@ -1,5 +1,7 @@
 package com.leinegod.kjstore.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -57,7 +62,8 @@ fun SettingsScreen(
     onClearCache: () -> Unit,
     onCheckStoreUpdate: () -> Unit,
     onStartStoreUpdate: () -> Unit,
-    onOpenRepo: () -> Unit,
+    onShareStore: () -> Unit,
+    onOpenWebsite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val settings = uiState.settings
@@ -67,6 +73,7 @@ fun SettingsScreen(
     var catalogUrlDraft by remember(settings.catalogUrl) {
         mutableStateOf(settings.catalogUrl)
     }
+    var advancedExpanded by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
@@ -88,7 +95,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "mirror") {
-                SettingsCard(title = "下载加速镜像") {
+                SettingsCard(title = "下载加速") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -96,12 +103,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "启用 GitHub 镜像加速",
+                                text = "高速下载线路（国内网络推荐）",
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "仅对 GitHub Release APK 下载链接生效",
+                                text = "优先使用加速节点，遇故障自动切换备用线路与直连",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -111,60 +118,6 @@ fun SettingsScreen(
                             checked = settings.mirrorEnabled,
                             onCheckedChange = onMirrorEnabledChange
                         )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = mirrorPrefixDraft,
-                        onValueChange = { mirrorPrefixDraft = it },
-                        label = { Text("镜像前缀地址") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { onSaveMirrorPrefix(mirrorPrefixDraft) }) {
-                            Text("保存前缀")
-                        }
-                        TextButton(
-                            onClick = {
-                                mirrorPrefixDraft = StoreSettings.DEFAULT_MIRROR_PREFIX
-                                onSaveMirrorPrefix(StoreSettings.DEFAULT_MIRROR_PREFIX)
-                            }
-                        ) {
-                            Text("恢复默认")
-                        }
-                    }
-                }
-            }
-
-            item(key = "catalog") {
-                SettingsCard(title = "目录清单源") {
-                    Text(
-                        text = "默认读取你的 GitHub Pages 公开清单，也可临时切换为局域网调试地址。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = catalogUrlDraft,
-                        onValueChange = { catalogUrlDraft = it },
-                        label = { Text("apps.json 地址") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onSaveCatalogUrl(catalogUrlDraft) }) {
-                            Text("保存并刷新")
-                        }
-                        TextButton(
-                            onClick = {
-                                catalogUrlDraft = StoreSettings.DEFAULT_CATALOG_URL
-                                onResetDefaults()
-                            }
-                        ) {
-                            Text("全部恢复默认")
-                        }
                     }
                 }
             }
@@ -178,7 +131,7 @@ fun SettingsScreen(
                     ) {
                         Column {
                             Text(
-                                text = "已下载 APK 缓存",
+                                text = "已下载安装包缓存",
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Medium
                             )
@@ -205,7 +158,7 @@ fun SettingsScreen(
             }
 
             item(key = "about") {
-                SettingsCard(title = "关于 KJ 商店") {
+                SettingsCard(title = "关于与分享") {
                     Text(
                         text = "当前版本：v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                         style = MaterialTheme.typography.bodyMedium,
@@ -213,7 +166,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "所有新版本均仅推送到商店展示提醒，由你自主决定是否更新移动端。",
+                        text = "所有新版本均由你自由选择是否更新，安装包下载后自动通过 SHA-256 校验。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -231,17 +184,117 @@ fun SettingsScreen(
                             }
                         } else {
                             FilledTonalButton(onClick = onCheckStoreUpdate) {
-                                Text("检查商店更新")
+                                Text("检查更新")
                             }
                         }
-                        OutlinedButton(onClick = onOpenRepo) {
+                        OutlinedButton(onClick = onShareStore) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("分享")
+                        }
+                        OutlinedButton(onClick = onOpenWebsite) {
                             Icon(
                                 imageVector = Icons.Rounded.OpenInBrowser,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("仓库")
+                            Text("官网")
+                        }
+                    }
+                }
+            }
+
+            item(key = "advanced") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { advancedExpanded = !advancedExpanded },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    text = "高级设置",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "自定义加速节点或清单源地址（通常无需修改）",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                )
+                            }
+                            Icon(
+                                imageVector = if (advancedExpanded) {
+                                    Icons.Rounded.ExpandLess
+                                } else {
+                                    Icons.Rounded.ExpandMore
+                                },
+                                contentDescription = if (advancedExpanded) "收起" else "展开",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        AnimatedVisibility(visible = advancedExpanded) {
+                            Column(modifier = Modifier.padding(top = 14.dp)) {
+                                OutlinedTextField(
+                                    value = mirrorPrefixDraft,
+                                    onValueChange = { mirrorPrefixDraft = it },
+                                    label = { Text("自定义加速前缀地址") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilledTonalButton(onClick = { onSaveMirrorPrefix(mirrorPrefixDraft) }) {
+                                        Text("保存前缀")
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            mirrorPrefixDraft = StoreSettings.DEFAULT_MIRROR_PREFIX
+                                            onSaveMirrorPrefix(StoreSettings.DEFAULT_MIRROR_PREFIX)
+                                        }
+                                    ) {
+                                        Text("恢复默认")
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                OutlinedTextField(
+                                    value = catalogUrlDraft,
+                                    onValueChange = { catalogUrlDraft = it },
+                                    label = { Text("清单源地址（apps.json）") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { onSaveCatalogUrl(catalogUrlDraft) }) {
+                                        Text("保存并刷新")
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            catalogUrlDraft = StoreSettings.DEFAULT_CATALOG_URL
+                                            onResetDefaults()
+                                        }
+                                    ) {
+                                        Text("全部恢复默认")
+                                    }
+                                }
+                            }
                         }
                     }
                 }

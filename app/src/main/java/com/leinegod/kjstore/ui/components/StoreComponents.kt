@@ -154,7 +154,7 @@ fun CompactAppActionButton(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = modifier.height(36.dp)
                         ) {
-                            Text("待上架", style = MaterialTheme.typography.labelLarge)
+                            Text("敬请期待", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -200,7 +200,7 @@ fun StoreSelfUpdateCard(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "当前 v${BuildConfig.VERSION_NAME} · ${Formatters.formatFileSize(storeUpdate.sizeBytes)} · 可自主选择是否更新",
+                        text = "当前 v${BuildConfig.VERSION_NAME} · ${Formatters.formatFileSize(storeUpdate.sizeBytes)} · 可自由选择是否更新",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )

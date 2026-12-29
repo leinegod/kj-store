@@ -87,6 +87,27 @@ class ApkDownloadManagerTest {
         assertTrue(manager.states.value["miss"] is DownloadState.Failed)
     }
 
+    @Test
+    fun fallsBackToNextUrlWhenPrimaryFails() = runTest {
+        val payload = "VALID_FALLBACK_APK_DATA".repeat(128).toByteArray()
+        val expectedHash = sha256(payload)
+        server.enqueue(MockResponse().setResponseCode(502))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(Buffer().write(payload)))
+
+        val primary = server.url("/primary.apk").toString()
+        val backup = server.url("/backup.apk").toString()
+        val result = manager.downloadAndVerifyWithFallback(
+            key = "fb",
+            fileName = "fb-v1.apk",
+            candidateUrls = listOf(primary, backup),
+            expectedSha256 = expectedHash
+        )
+
+        assertTrue(result.isSuccess)
+        assertEquals(payload.size.toLong(), result.getOrThrow().length())
+        assertTrue(manager.states.value["fb"] is DownloadState.ReadyToInstall)
+    }
+
     private fun sha256(bytes: ByteArray): String {
         return MessageDigest.getInstance("SHA-256")
             .digest(bytes)
